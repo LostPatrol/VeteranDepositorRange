@@ -6,7 +6,7 @@
 
 [mod.io](https://mod.io/g/drg/m/veteran-depositor-range) · [GitHub Releases](https://github.com/LostPatrol/VeteranDepositorRange/releases/latest)
 
-在《深岩银河》任务中显示矿骡、采矿平台、移动精炼厂和空降舱周围的存矿老手减伤范围。范围随本地角色的特长等级变化，使用游戏自带的炮台电磁爆炸范围指示材质。
+在《深岩银河》任务中显示矿骡、采矿平台、移动精炼厂和空降舱周围的存矿老手减伤范围。范围随本地角色的特长等级变化，使用游戏自带的炮台电磁爆炸范围指示材质。重叠时只显示合并后的外轮廓，分开后各自恢复完整边界。
 
 ## 安装
 

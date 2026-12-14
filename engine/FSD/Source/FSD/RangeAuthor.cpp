@@ -9,6 +9,10 @@
 #include "Engine/SCS_Node.h"
 #include "Engine/SimpleConstructionScript.h"
 #include "K2Node_CallFunction.h"
+#include "K2Node_CallArrayFunction.h"
+#include "K2Node_VariableSet.h"
+#include "Kismet/KismetArrayLibrary.h"
+#include "KismetProceduralMeshLibrary.h"
 #include "K2Node_DynamicCast.h"
 #include "K2Node_Event.h"
 #include "K2Node_FunctionEntry.h"
@@ -81,6 +85,8 @@ void Compile(UBlueprint* Asset, bool bSave = false)
     }
 }
 
+#include "RangeUnion.inl"
+
 // Keep the original game's shader and use a collision-free 50 cm radius mesh.
 UClass* MakeRange()
 {
@@ -110,6 +116,12 @@ UClass* MakeRange()
     Mesh->SetCastShadow(false);
     Mesh->bReceivesDecals = false;
     Construction->AddNode(Sphere);
+    auto* Clipped = Construction->CreateNode(UProceduralMeshComponent::StaticClass(), TEXT("Clipped"));
+    auto* Child = CastChecked<UProceduralMeshComponent>(Clipped->ComponentTemplate);
+    ConfigureSurface(Child);
+    Child->SetMaterial(0, Material);
+    Sphere->AddChildNode(Clipped);
+    BuildClipFunction(Asset);
     Compile(Asset, true);
     return Asset->GeneratedClass;
 }
@@ -203,6 +215,7 @@ void BuildRefresh(UBlueprint* BP, UK2Node_FunctionEntry* Entry)
 void MakeController(UClass* RangeClass)
 {
     auto* BP = Blueprint(InitPath);
+    AddSphereTemplate(BP);
     FEdGraphPinType MapType;
     MapType.PinCategory = K2::PC_Object;
     MapType.PinSubCategoryObject = AActor::StaticClass();
@@ -227,11 +240,15 @@ void MakeController(UClass* RangeClass)
     check(Found);
     auto* Self = Node<UK2Node_Self>(Graph);
     Self->AllocateDefaultPins();
-    auto* Timer = Call(Graph, System::StaticClass(), TEXT("K2_SetTimer"), Then(*Found));
+    // Compare transforms after source movement and the discovery timer have run.
+    auto* Late = Call(Graph, AActor::StaticClass(), TEXT("SetTickGroup"), Then(*Found));
+    Pin(Late, TEXT("NewTickGroup"))->DefaultValue = TEXT("TG_PostUpdateWork");
+    auto* Timer = Call(Graph, System::StaticClass(), TEXT("K2_SetTimer"), Then(Late));
     Wire(Pin(Self, TEXT("self")), Timer, TEXT("Object"));
     Pin(Timer, TEXT("FunctionName"))->DefaultValue = TEXT("RefreshBoundaries");
     Pin(Timer, TEXT("Time"))->DefaultValue = RefreshSeconds;
     Pin(Timer, TEXT("bLooping"))->DefaultValue = TEXT("true");
+    BuildUnionTick(Graph, Events, RangeClass);
     Compile(BP, true);
 }
 

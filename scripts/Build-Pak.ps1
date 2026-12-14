@@ -2,7 +2,7 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.1.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.2.0',
     [string]$EngineRoot = (Join-Path $env:ProgramFiles 'Epic Games/UE_4.27'),
     [string]$BuildRoot = 'D:/DRGModBuild/VeteranDepositorRange',
     [string]$EvidenceRoot = $BuildRoot
