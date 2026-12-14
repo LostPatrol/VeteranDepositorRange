@@ -42,7 +42,7 @@ constexpr TCHAR RangePath[] = TEXT("/Game/VeteranDepositorRange/BP_DepositorRang
 // Stock references exist only for authoring. Shipping provides the actual packages.
 constexpr TCHAR BoundaryMapName[] = TEXT("RangeActors");
 constexpr TCHAR RefreshSeconds[] = TEXT("0.25");
-UClass* MollyClass;
+TArray<UClass*> SourceClasses;
 UPawnStat* DistanceStat;
 
 template<class T> T* Fixture(const TCHAR* Path)
@@ -84,9 +84,17 @@ void Compile(UBlueprint* Asset, bool bSave = false)
 // Keep the original game's shader and use a collision-free 50 cm radius mesh.
 UClass* MakeRange()
 {
-    auto* Molly = Blueprint(TEXT("/Game/GameElements/Donkey/BP_Donkey"));
-    Compile(Molly, true);
-    MollyClass = Molly->GeneratedClass;
+    // Follow location sources without changing deposit eligibility or interaction.
+    for (const TCHAR* Path : {
+        TEXT("/Game/GameElements/Donkey/BP_Donkey"),
+        TEXT("/Game/LevelElements/Minehead/BP_MineHead"),
+        TEXT("/Game/LevelElements/Refinery/BP_Refinery"),
+        TEXT("/Game/LevelElements/Droppod/BP_DropPod_Base")})
+    {
+        auto* Source = Blueprint(Path);
+        Compile(Source, true);
+        SourceClasses.Add(Source->GeneratedClass);
+    }
     DistanceStat = Fixture<UPawnStat>(TEXT("/Game/GameElements/PawnStats/PST_ExpertDepositorDistance"));
     auto* Material = Fixture<UMaterial>(TEXT("/Game/WeaponsNTools/SentryGun/M_TurretEMP_RangeIndicator"));
     auto* Asset = Blueprint(RangePath);
@@ -169,7 +177,7 @@ void BuildUpdate(UBlueprint* BP, UK2Node_FunctionEntry* Entry, UClass* RangeClas
     Pin(Attach, TEXT("bWeldSimulatedBodies"))->DefaultValue = TEXT("false");
     Map(Graph, TEXT("Map_Add"), Then(Attach), Source, Out(Spawn));
 }
-// Prune unloaded actors, then update the MULEs available in this game world.
+// Prune unloaded actors, then update the deposit sources available in this game world.
 void BuildRefresh(UBlueprint* BP, UK2Node_FunctionEntry* Entry)
 {
     auto* Graph = Entry->GetGraph();
@@ -179,11 +187,16 @@ void BuildRefresh(UBlueprint* BP, UK2Node_FunctionEntry* Entry)
     auto* KeyExists = Branch(Graph, Pin(Sweep, TEXT("LoopBody")), Valid(Graph, Key));
     Remove(BP, Graph, Pin(KeyExists, TEXT("else")), Key);
 
-    auto* Get = Call(Graph, Gameplay::StaticClass(), TEXT("GetAllActorsOfClass"), Pin(Sweep, TEXT("Completed")));
-    ClassPin(Pin(Get, TEXT("ActorClass")), MollyClass);
-    auto* Loop = Each(Graph, Then(Get), Pin(Get, TEXT("OutActors")));
-    auto* Update = Call(Graph, BP->SkeletonGeneratedClass, TEXT("UpdateMolly"), Pin(Loop, TEXT("LoopBody")), nullptr, true);
-    Wire(Pin(Loop, TEXT("Array Element")), Update, TEXT("Source"));
+    auto* Next = Pin(Sweep, TEXT("Completed"));
+    for (auto* SourceClass : SourceClasses)
+    {
+        auto* Get = Call(Graph, Gameplay::StaticClass(), TEXT("GetAllActorsOfClass"), Next);
+        ClassPin(Pin(Get, TEXT("ActorClass")), SourceClass);
+        auto* Loop = Each(Graph, Then(Get), Pin(Get, TEXT("OutActors")));
+        auto* Update = Call(Graph, BP->SkeletonGeneratedClass, TEXT("UpdateSource"), Pin(Loop, TEXT("LoopBody")), nullptr, true);
+        Wire(Pin(Loop, TEXT("Array Element")), Update, TEXT("Source"));
+        Next = Pin(Loop, TEXT("Completed"));
+    }
 }
 
 // The normal mission initializer arms one local scan timer.
@@ -198,7 +211,7 @@ void MakeController(UClass* RangeClass)
     MapType.PinValueType.TerminalSubCategoryObject = AActor::StaticClass();
     check(FBlueprintEditorUtils::AddMemberVariable(BP, BoundaryMapName, MapType));
     auto* RemoveEntry = Function(BP, TEXT("RemoveBoundary"), TEXT("Source"));
-    auto* UpdateEntry = Function(BP, TEXT("UpdateMolly"), TEXT("Source"));
+    auto* UpdateEntry = Function(BP, TEXT("UpdateSource"), TEXT("Source"));
     auto* RefreshEntry = Function(BP, TEXT("RefreshBoundaries"));
     Compile(BP);
     BuildRemove(RemoveEntry);
