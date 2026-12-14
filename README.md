@@ -1,5 +1,11 @@
 # Veteran Depositor Range / 存矿老手范围
 
+![Veteran Depositor Range](media/cover.png)
+
+## Visualizes the damage reduction range of Veteran Depositor. 显示存矿老手范围
+
+[mod.io](https://mod.io/g/drg/m/veteran-depositor-range) · [GitHub Releases](https://github.com/LostPatrol/VeteranDepositorRange/releases/latest)
+
 在《深岩银河》任务中显示矿骡、采矿平台、移动精炼厂和空降舱周围的存矿老手减伤范围。范围随本地角色的特长等级变化，使用游戏自带的炮台电磁爆炸范围指示材质。
 
 ## 安装
