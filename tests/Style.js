@@ -1,0 +1,50 @@
+// Use the actual Hub registrar and its cached widget in the isolated Sandbox.
+async function scenario(ctx) {
+    const {pawn, pc} = ctx.peer;
+    const stats = get(pawn, 'PawnStatsComponent');
+    const stat = load('/Game/GameElements/PawnStats/PST_ExpertDepositorDistance.PST_ExpertDepositorDistance', 'PawnStat');
+    const p = pos(pawn);
+    const cls = load('/Game/GameElements/Donkey/BP_Donkey.BP_Donkey_C');
+    const ranges = () => actors('BP_DepositorRange_C');
+    spawn(ctx.peer, cls, {X:p.X+850, Y:p.Y, Z:p.Z});
+    call(pc, 'SetControlRotation', {Pitch:-10, Yaw:0, Roll:0});
+    await wait(1200);
+    assert(!ranges().length, 'no perk');
+    call(stats, 'AddModifier', stat, 10);
+    await wait(1300);
+    assert(ranges().length === 1, 'single boundary');
+    const mat = call(call(ranges()[0], 'K2_GetRootComponent'), 'GetMaterial', 0);
+    assert(name(mat).endsWith('/M_Boundary.M_Boundary'), 'boundary material', name(mat));
+    await windowEvent({op:'screen', name:'single'});
+    spawn(ctx.peer, cls, {X:p.X+850, Y:p.Y+950, Z:p.Z});
+    await wait(1100);
+    assert(ranges().length === 2, 'two sources');
+    await windowEvent({op:'screen', name:'union'});
+
+    const owner = actors('BP_VdrHub_C')[0];
+    assert(name(owner), 'registered');
+    call(owner, 'GetModPages', []);
+    await wait(700);
+    const panel = get(owner, 'SettingsPage');
+    call(panel, 'AddToViewport', 500);
+    await wait(800);
+    await windowEvent({op:'screen', name:'defaults'});
+    const input = k => get(panel, 'Input_' + k);
+    const revision = () => get(get(panel, 'KitModel'), 'KitRevision');
+    const values = {Red:255, Green:80, Blue:20, WidthCm:20, Opacity:96, GlowCm:68, Power:95, Falloff:2.4};
+    const keys = Object.keys(values);
+    const defaults = keys.map(k => call(input(k), 'GetValue'));
+    assert(defaults.join() === '40,210,255,6,85,24,45,2', 'defaults', defaults);
+    for (const k of keys) call(input(k), 'SetValue', values[k]);
+    await wait(1200);
+    assert(revision() === 0, 'draft only');
+    await windowEvent({op:'screen', name:'draft'});
+    pressRigWidget(pc, get(panel, 'ApplyButton'), 'Enter');
+    await wait(1200);
+    assert(revision() === 1, 'applied once');
+    const disk = call(statics, 'LoadGameFromSlot', 'Mods/VeteranDepositorRange_v1', 0);
+    for (const k of keys) assert(Math.abs(get(disk, k) - values[k]) < .001, k, get(disk, k));
+    call(panel, 'RemoveFromParent');
+    await wait(1500);
+    await windowEvent({op:'screen', name:'result'});
+}

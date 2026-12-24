@@ -1,0 +1,131 @@
+{
+  "id": "Vdr",
+  "mount": "VeteranDepositorRange",
+  "version": "1.3.0",
+  "author": "LostPatrol",
+  "layout": "form",
+  "title": [
+    "Veteran Depositor Range",
+    "存矿老手范围"
+  ],
+  "intro": [
+    "Drag a value or type a number. Apply to save the previewed style.",
+    "左右拖动数值或直接输入。预览实时更新，点击应用保存。"
+  ],
+  "sections": [
+    {
+      "heading": [
+        "Boundary",
+        "边界线"
+      ],
+      "columns": 2,
+      "fields": [
+        {
+          "type": "number",
+          "id": "Red",
+          "label": [
+            "Red",
+            "红"
+          ],
+          "min": 0,
+          "max": 255,
+          "step": 1,
+          "default": 40
+        },
+        {
+          "type": "number",
+          "id": "Green",
+          "label": [
+            "Green",
+            "绿"
+          ],
+          "min": 0,
+          "max": 255,
+          "step": 1,
+          "default": 210
+        },
+        {
+          "type": "number",
+          "id": "Blue",
+          "label": [
+            "Blue",
+            "蓝"
+          ],
+          "min": 0,
+          "max": 255,
+          "step": 1,
+          "default": 255
+        },
+        {
+          "type": "number",
+          "id": "WidthCm",
+          "label": [
+            "Width (cm)",
+            "线宽（厘米）"
+          ],
+          "min": 1,
+          "max": 50,
+          "step": 1,
+          "default": 6
+        }
+      ]
+    },
+    {
+      "heading": [
+        "Opacity & glow",
+        "不透明度与辉光"
+      ],
+      "columns": 2,
+      "fields": [
+        {
+          "type": "number",
+          "id": "Opacity",
+          "label": [
+            "Opacity (%)",
+            "不透明度 (%)"
+          ],
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "default": 85
+        },
+        {
+          "type": "number",
+          "id": "GlowCm",
+          "label": [
+            "Spread (cm)",
+            "辉光宽度（厘米）"
+          ],
+          "min": 0,
+          "max": 120,
+          "step": 1,
+          "default": 24
+        },
+        {
+          "type": "number",
+          "id": "Power",
+          "label": [
+            "Intensity (%)",
+            "辉光强度 (%)"
+          ],
+          "min": 0,
+          "max": 200,
+          "step": 1,
+          "default": 45
+        },
+        {
+          "type": "number",
+          "id": "Falloff",
+          "label": [
+            "Falloff",
+            "衰减"
+          ],
+          "min": 1,
+          "max": 6,
+          "step": 0.1,
+          "default": 2
+        }
+      ]
+    }
+  ]
+}

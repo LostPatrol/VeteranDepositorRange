@@ -2,9 +2,9 @@
 #Requires -Version 7.4
 [CmdletBinding()]
 param(
-    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.2.0',
+    [ValidatePattern('^\d+\.\d+\.\d+$')][string]$Version = '1.3.0',
     [string]$EngineRoot = (Join-Path $env:ProgramFiles 'Epic Games/UE_4.27'),
-    [string]$BuildRoot = 'D:/DRGModBuild/VeteranDepositorRange',
+    [string]$BuildRoot = 'F:/DRGModBuild/VeteranDepositorRange',
     [string]$EvidenceRoot = $BuildRoot
 )
 
@@ -21,9 +21,23 @@ $evidence = Join-Path $EvidenceRoot ('build-' + (Get-Date -Format 'yyyyMMdd-HHmm
 $null = New-Item -ItemType Directory -Path $BuildRoot,$dist,$evidence -Force
 Get-Process -Name 'FSD*','UE4Editor*','UnrealPak*','CrashReportClient*','ShaderCompileWorker*','UnrealBuildTool*' -ErrorAction SilentlyContinue |
     Select-Object ProcessName,Id,Path | ConvertTo-Json | Set-Content -LiteralPath "$evidence/process-before.json"
-Copy-Item -LiteralPath (Join-Path $source 'FSD.uproject'),(Join-Path $source 'Source') -Destination $BuildRoot -Recurse -Force
+Copy-Item -LiteralPath (Join-Path $source 'FSD.uproject'),(Join-Path $source 'Source'),(Join-Path $source 'Config') -Destination $BuildRoot -Recurse -Force
 Write-Host "Build evidence $evidence"
 
+$revision = 'd6ff9fac56abf15937a01824332aa970232768f6'
+$hashes = @{
+    IHub = 'C1AB428E26A86336B62D6CAB88DF85BA361863BE688D1E41FB3D8169FF75E069'
+    IHubMod = 'F5BDEEB6A9D90D06BCE78CAED4E6F156101D22191C885B5D2965980CD776E7ED'
+    IHubPageWidget = '77409B31C25966FEC0CC0E4A334AFC4EB172BB40542BAC3D7436ADA133911A41'
+}
+$null=New-Item -ItemType Directory "$BuildRoot/Content/_ModHub" -Force
+foreach ($name in $hashes.Keys) {
+    $file = "$name.uasset"
+    $dest = "$BuildRoot/Content/_ModHub/$file"
+    if ((Test-Path $dest) -and (Get-FileHash $dest).Hash -eq $hashes[$name]) { continue }
+    else { Invoke-WebRequest "https://raw.githubusercontent.com/trumank/drg-mods/$revision/Content/_ModHub/$file" -OutFile $dest -TimeoutSec 45 }
+    if ((Get-FileHash -LiteralPath $dest).Hash -ne $hashes[$name]) {throw "Wrong interface hash $file"}
+}
 # Run each tool with its own readable build log.
 function Invoke-Stage([string]$Tool, [string]$Stage, [string[]]$Arguments) {
     $log = Join-Path $evidence "$Stage.log"
@@ -37,6 +51,7 @@ function Invoke-Stage([string]$Tool, [string]$Stage, [string[]]$Arguments) {
 $common = @($project,'-unattended','-nullrhi','-nosplash','-nosound','-nocrashreports')
 Invoke-Stage (Join-Path $engine 'Build/BatchFiles/Build.bat') 'compile' @(
     'FSDEditor','Win64','Development',"-Project=$project",'-WaitMutex','-NoHotReloadFromIDE')
+Invoke-Stage $editor 'style' ($common + @('-run=KitAuthor',"-abslog=$evidence/style-editor.log"))
 Invoke-Stage $editor 'author' ($common + @('-run=RangeAuthor',"-abslog=$evidence/author-editor.log"))
 if (!(Select-String -LiteralPath "$evidence/author-editor.log" -SimpleMatch 'VDR_GENERATED' -Quiet)) {
     throw 'Blueprint generation did not complete.'
@@ -45,13 +60,14 @@ $cooked = Join-Path $evidence 'Cooked'
 Invoke-Stage $editor 'cook' ($common + @('-run=Cook','-TargetPlatform=WindowsNoEditor','-NoDefaultMaps',
     '-NoGameAlwaysCook','-unversioned',"-CookDir=$BuildRoot/Content/VeteranDepositorRange",
     "-OutputDir=$cooked","-abslog=$evidence/cook-editor.log"))
+if (Get-ChildItem "$cooked/FSD/Content" -Filter "ShaderArchive-FSD-*.ushaderbytecode") { throw "Range shaders must be embedded." }
 $registry = Join-Path $evidence 'AssetRegistry.bin'
-Invoke-Stage $editor 'registry' ($common + @('-run=RangeAuthor',"-RegistryInput=$cooked/FSD/AssetRegistry.bin",
+Invoke-Stage $editor 'registry' ($common + @('-run=KitAuthor',"-RegistryInput=$cooked/FSD/AssetRegistry.bin",
     "-RegistryOutput=$registry","-abslog=$evidence/registry-editor.log"))
 
 # Copy only the shipped packages and their filtered registry to the mount point.
 $files = [ordered]@{ 'AssetRegistry.bin' = $registry }
-foreach ($name in 'InitCave','BP_DepositorRange') {
+foreach ($name in 'InitCave','BP_DepositorRange','InitSpacerig','BP_VdrHub','WBP_VdrSettings','BPL_VdrRuntime','BP_VdrSettings','SG_VdrSettings','M_Boundary','T_PreviewDisc','MPC_Range') {
     foreach ($extension in 'uasset','uexp') {
         $relative = "Content/VeteranDepositorRange/$name.$extension"
         $files[$relative] = Join-Path $cooked "FSD/$relative"

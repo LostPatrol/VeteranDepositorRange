@@ -87,7 +87,7 @@ void Compile(UBlueprint* Asset, bool bSave = false)
 
 #include "RangeUnion.inl"
 
-// Keep the original game's shader and use a collision-free 50 cm radius mesh.
+// Share the configurable intersection shader and use a collision-free 50 cm radius mesh.
 UClass* MakeRange()
 {
     // Follow location sources without changing deposit eligibility or interaction.
@@ -102,7 +102,8 @@ UClass* MakeRange()
         SourceClasses.Add(Source->GeneratedClass);
     }
     DistanceStat = Fixture<UPawnStat>(TEXT("/Game/GameElements/PawnStats/PST_ExpertDepositorDistance"));
-    auto* Material = Fixture<UMaterial>(TEXT("/Game/WeaponsNTools/SentryGun/M_TurretEMP_RangeIndicator"));
+    auto* Material = LoadObject<UMaterial>(nullptr, TEXT("/Game/VeteranDepositorRange/M_Boundary.M_Boundary"));
+    check(Material);
     auto* Asset = Blueprint(RangePath);
     auto* Construction = Asset->SimpleConstructionScript;
     auto* Sphere = Construction->CreateNode(UStaticMeshComponent::StaticClass(), TEXT("Boundary"));
@@ -241,7 +242,14 @@ void MakeController(UClass* RangeClass)
     auto* Self = Node<UK2Node_Self>(Graph);
     Self->AllocateDefaultPins();
     // Compare transforms after source movement and the discovery timer have run.
-    auto* Late = Call(Graph, AActor::StaticClass(), TEXT("SetTickGroup"), Then(*Found));
+    auto* Entry = LoadClass<AActor>(nullptr, TEXT("/Game/VeteranDepositorRange/InitSpacerig.InitSpacerig_C"));
+    check(Entry);
+    auto* Startup = Node<UK2Node_SpawnActorFromClass>(Graph);
+    Startup->AllocateDefaultPins();
+    ClassPin(Startup->GetClassPin(), Entry);
+    Wire(Then(*Found), Startup, TEXT("execute"));
+    Wire(Out(Call(Graph, UKismetMathLibrary::StaticClass(), TEXT("MakeTransform"))), Startup, TEXT("SpawnTransform"));
+    auto* Late = Call(Graph, AActor::StaticClass(), TEXT("SetTickGroup"), Then(Startup));
     Pin(Late, TEXT("NewTickGroup"))->DefaultValue = TEXT("TG_PostUpdateWork");
     auto* Timer = Call(Graph, System::StaticClass(), TEXT("K2_SetTimer"), Then(Late));
     Wire(Pin(Self, TEXT("self")), Timer, TEXT("Object"));

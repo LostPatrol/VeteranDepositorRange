@@ -1,0 +1,12 @@
+{
+  "mode": "Full",
+  "install": {
+    "Host": {
+      "package": "../dist/VeteranDepositorRange-1.3.0.zip"
+    }
+  },
+  "project": "VeteranDepositorRange",
+  "mission": "Stock",
+  "script": "Standalone.js",
+  "route": "direct"
+}
