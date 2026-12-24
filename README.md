@@ -2,7 +2,11 @@
 
 ![Veteran Depositor Range](media/cover.png)
 
-## Visualizes the damage reduction range of Veteran Depositor. 显示存矿老手范围
+Equip Veteran Depositor to see the damage reduction range around Molly, the Mine Head, the On-site Refinery and Drop Pods. The radius follows your perk rank. Overlapping ranges share one outer outline.
+
+In **Mod Hub → Veteran Depositor Range → Settings**, drag or type values to preview the line color, width, opacity and glow. Select **Apply and save** to update the current mission. Mod Hub is optional. Only players who want to see the outline need the mod.
+
+[1.3.0 release notes / 更新日志](docs/changelog/1.3.0.md)
 
 [mod.io](https://mod.io/g/drg/m/veteran-depositor-range) · [GitHub Releases](https://github.com/LostPatrol/VeteranDepositorRange/releases/latest)
 
